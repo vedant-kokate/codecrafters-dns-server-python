@@ -20,15 +20,21 @@ def create_response(buff):
     # Set QR bit to 1 (Response flag)
     opcode = (buff[2] >> 3) & 0x0F
     rd = buff[2] & 0x01
-    response[2]|= (1 << 7) | (opcode << 3) | rd
+    response[2]= (1 << 7) | (opcode << 3) | rd
+    rcode = 0 if opcode == 0 else 4
+    response[3] = rcode
     
     # Fix QDCOUNT (Bytes 4-5) -> 1 question
-    response[4] = 0x00
-    response[5] = 0x01
+    response[4] = buff[4]
+    response[5] = buff[5]
     
     # Fix ANCOUNT (Bytes 6-7) -> 1 answer
     response[6] = 0x00
     response[7] = 0x01
+    response[8] = 0x00
+    response[9] = 0x00
+    response[10] = 0x00
+    response[11] = 0x00
     print("response:", response)
     answer = get_answer_bytes(["codecrafters", "io"], "8.8.8.8")
     response += answer
