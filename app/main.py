@@ -16,6 +16,7 @@ def main():
     while True:
         try:
             buf, source = udp_socket.recvfrom(512)
+            print("buf", bytearray(buf))
             response = get_header(buf)
             response += get_other_parts(buf)
             response[3] = b'\x01' 
