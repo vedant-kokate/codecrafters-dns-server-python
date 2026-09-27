@@ -16,7 +16,7 @@ def get_answer_bytes(labels, ip_str):
 
 def create_response(buff):
     response = bytearray(buff)
-    
+    print("QR", response[2])
     # Set QR bit to 1 (Response flag)
     response[2] |= 0x80
     
