@@ -6,6 +6,9 @@ def get_other_parts(buff):
     i = 0
     while i < len(other_parts):
         length = other_parts[i]
+        if length == 0:
+            print("Length is zero, stopping.")
+            break
         print(f"Length: {length}")
         i += 1
         if i + length > len(other_parts):
