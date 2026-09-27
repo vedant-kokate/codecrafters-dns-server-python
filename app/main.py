@@ -2,8 +2,11 @@ import socket
 
 def get_header(buff):
     header_arr = [buff[i:i+2] for i in range(0, 12, 2)]
-    print(f"Header: {header_arr}")
-    return header_arr
+    response = []
+    for byte in header_arr:
+        response.append(int.from_bytes(byte, byteorder='big'))
+    print(f"Header: {response}")
+    return response
 
 
 def main():
