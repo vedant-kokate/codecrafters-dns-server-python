@@ -1,26 +1,10 @@
 import socket
 
 def get_other_parts(buff):
-    other_parts = buff[12:]
-    print(f"Other parts: {other_parts}")
-    i = 0
-    while i < len(other_parts):
-        length = other_parts[i]
-        if length == 0:
-            print("Length is zero, stopping.")
-            break
-        print(f"Length: {length}")
-        i += 1
-        if i + length > len(other_parts):
-            print("Error: Length exceeds buffer size.")
-            break
-        part = other_parts[i:i + length]
-        print(f"Part: {part}")
-        i += length
-    return other_parts
+    return [buff[12:]]
 
 def get_header(buff):
-    return buff[:2] + b'\x80\x00' + b'\x00' * 8
+    return [buff[:2], b'\x80\x00', b'\x00' * 8]
 
 
 def main():
@@ -36,7 +20,9 @@ def main():
         try:
             buf, source = udp_socket.recvfrom(512)
             response = get_header(buf)
-            get_other_parts(buf)
+            response += get_other_parts(buf)
+            response[8] = 1.to_bytes(1, 'big')  # Set the response code to 1
+            response = b''.join(response)
             udp_socket.sendto(response, source)
         except Exception as e:
             print(f"Error receiving data: {e}")
