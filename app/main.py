@@ -35,7 +35,7 @@ def create_response(buff):
     response[9] = 0x00
     response[10] = 0x00
     response[11] = 0x00
-    print("response:", response[12:])
+    print("response:", response[12:].split(b'\x00', 1))
     answer = get_answer_bytes(["codecrafters", "io"], "8.8.8.8")
     response += answer
 
