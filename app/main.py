@@ -13,6 +13,7 @@ def main():
     while True:
         try:
             buf, source = udp_socket.recvfrom(512)
+            print(f"Received data from {source}: {buf}")
             response = b""
             udp_socket.sendto(response, source)
         except Exception as e:
