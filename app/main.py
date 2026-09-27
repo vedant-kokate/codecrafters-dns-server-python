@@ -22,7 +22,7 @@ def main():
             response = get_header(buf)
             response += get_other_parts(buf)
             print("res",response)
-            response[8] = 1
+            response[8] = (1).to_bytes(1, 'big')
             response = b''.join(response)
             udp_socket.sendto(response, source)
         except Exception as e:
