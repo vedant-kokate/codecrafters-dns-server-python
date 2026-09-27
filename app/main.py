@@ -4,6 +4,7 @@ def create_response(buff):
     byte_list = list(buff)
     byte_list[2] = 0x80
     byte_list[3] = 0x01
+    byte_list[4] = 0x01
     return bytes(byte_list)
 
 
