@@ -4,7 +4,7 @@ def get_other_parts(buff):
     return [buff[12:]]
 
 def get_header(buff):
-    return [buff[:2], b'\x80\x00', b'\x00' * 8]
+    return [buff[:2], b'\x80\x00'] + [b'\x00'] * 8
 
 
 def main():
