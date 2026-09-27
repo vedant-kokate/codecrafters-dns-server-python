@@ -1,8 +1,9 @@
 import socket
 
 def get_header(buff):
-    header_arr = buff[:16:2]
+    header_arr = [buf[i:i+2] for i in range(0, 12, 2)]
     print(f"Header: {header_arr}")
+    return header_arr
 
 
 def main():
