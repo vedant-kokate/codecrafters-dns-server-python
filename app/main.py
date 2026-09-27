@@ -3,6 +3,17 @@ import socket
 def get_other_parts(buff):
     other_parts = buff[12:]
     print(f"Other parts: {other_parts}")
+    i = 0
+    while i < len(other_parts):
+        length = other_parts[i]
+        print(f"Length: {length}")
+        i += 1
+        if i + length > len(other_parts):
+            print("Error: Length exceeds buffer size.")
+            break
+        part = other_parts[i:i + length]
+        print(f"Part: {part}")
+        i += length
     return other_parts
 
 def get_header(buff):
