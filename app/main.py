@@ -1,10 +1,11 @@
 import socket
 
-def get_answer_bytes(labels, ip_str):
+def get_answer_bytes(domain, ip_str):
     response = bytearray()
-    for label in labels:
-        response.append(len(label))
-        response.extend(label.encode('ascii'))
+    response.append(domain)
+    # for label in labels:
+    #     response.append(len(label))
+    #     response.extend(label.encode('ascii'))
     response.append(0x00)
     response.extend([0x00, 0x01])
     response.extend([0x00, 0x01])
@@ -36,7 +37,7 @@ def create_response(buff):
     response[10] = 0x00
     response[11] = 0x00
     print("response:", response[12:].split(b'\x00', 1))
-    answer = get_answer_bytes(["codecrafters", "io"], "8.8.8.8")
+    answer = get_answer_bytes(response[12:], "8.8.8.8")
     response += answer
 
     return bytes(response)
