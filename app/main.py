@@ -1,10 +1,10 @@
 import socket
 
-def get_other_parts(buff):
-    return [buff[12:]]
+def create_response(buff):
+    response = bytearray(buff)
+    response[3] = b'\x01'  # Set the QR bit to 1 (response)
+    return response
 
-def get_header(buff):
-    return [buff[:2], b'\x80\x00'] + [b'\x00'] * 8
 
 
 def main():
@@ -16,12 +16,7 @@ def main():
     while True:
         try:
             buf, source = udp_socket.recvfrom(512)
-            print("buf", bytearray(buf))
-            response = get_header(buf)
-            response += get_other_parts(buf)
-            response[3] = b'\x01' 
-            print("res",response)
-            response = b''.join(response)
+            response = create_response(buf)
             udp_socket.sendto(response, source)
         except Exception as e:
             print(f"Error receiving data: {e}")
