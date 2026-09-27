@@ -22,7 +22,7 @@ def main():
         try:
             buf, source = udp_socket.recvfrom(512)
             response = get_header(buf)
-            get_other_parts
+            get_other_parts(buf)
             udp_socket.sendto(response, source)
         except Exception as e:
             print(f"Error receiving data: {e}")
