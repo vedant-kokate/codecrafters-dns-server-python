@@ -32,6 +32,8 @@ def create_response(buff):
     response[9] = 0x00
     response[10] = 0x00
     response[11] = 0x00
+    print("Response:", response)
+    print("remaining:", response[12:])
     answer = get_answer_bytes(response[12:], "8.8.8.8")
     response += answer
 
