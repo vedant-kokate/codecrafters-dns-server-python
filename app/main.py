@@ -1,5 +1,9 @@
 import socket
 
+def get_header(buff):
+    header_arr = buff[:16:2]
+    print(f"Header: {header_arr}")
+
 
 def main():
     # You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -13,7 +17,7 @@ def main():
     while True:
         try:
             buf, source = udp_socket.recvfrom(512)
-            print(f"Received data from {source}: {buf}")
+            header = get_header(buf)
             response = b""
             udp_socket.sendto(response, source)
         except Exception as e:
