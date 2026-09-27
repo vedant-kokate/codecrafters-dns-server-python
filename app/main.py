@@ -8,7 +8,7 @@ def get_answer_bytes(arr):
     response += bytes([0x00, 0x01])  # Class IN
     response += bytes([0x00, 0x00, 0x00, 0x3C])  # TTL (60 seconds)
     response += bytes([0x00, 0x04])  # Data length (4 bytes for IPv4)
-    response += bytes(map(int, arr[3].split('.')))  # IP address
+    response += bytes(map(int, arr[4].split('.')))  # IP address
     return response
 
 def create_response(buff):
