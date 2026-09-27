@@ -2,6 +2,7 @@ import socket
 
 def create_response(buff):
     byte_list = list(buff)
+    print(f"Received buffer: {byte_list}")
     byte_list[2] = 0x80
     byte_list[3] = 0x01
     byte_list[4] = 0x01
