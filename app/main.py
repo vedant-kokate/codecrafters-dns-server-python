@@ -1,15 +1,18 @@
 import socket
 
-def get_answer_bytes(arr):
-    response = b''
-    response += bytes([len(arr[0])]) + arr[0].encode()
-    response += bytes([len(arr[1])]) + arr[1].encode()
-    response += bytes([0x00, 0x01])  # Type A
-    response += bytes([0x00, 0x01])  # Class IN
-    response += bytes([0x00, 0x00, 0x00, 0x3C])  # TTL (60 seconds)
-    response += bytes([0x00, 0x04])  # Data length (4 bytes for IPv4)
-    response += bytes(map(int, arr[4].split('.')))  # IP address
-    return response
+def get_answer_bytes(labels, ip_str):
+    response = bytearray()
+    for label in labels:
+        response.append(len(label))
+        response.extend(label.encode('ascii'))
+    response.append(0x00)
+    response.extend([0x00, 0x01])
+    response.extend([0x00, 0x01])
+    response.extend([0x00, 0x00, 0x00, 0x3C])
+    response.extend([0x00, 0x04])
+    ip_bytes = [int(part) for part in ip_str.split('.')]
+    response.extend(ip_bytes)
+    return bytes(response)
 
 def create_response(buff):
     response = bytearray(buff)
@@ -25,7 +28,7 @@ def create_response(buff):
     response[6] = 0x00
     response[7] = 0x01
     print("response:", response)
-    answer = get_answer_bytes(["codecrafters", "io", 1, 1, "8.8.8.8"])
+    answer = get_answer_bytes(["codecrafters", "io"], "8.8.8.8")
     response += answer
 
     return bytes(response)
