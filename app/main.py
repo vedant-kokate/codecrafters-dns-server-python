@@ -1,9 +1,10 @@
 import socket
 
 def create_response(buff):
-    response = bytearray(buff)
-    response[3] = b'\x01'  # Set the QR bit to 1 (response)
-    return response
+    byte_list = list(buff)
+    byte_list[2] = 0x80
+    byte_list[3] = 0x01
+    return bytes(byte_list)
 
 
 
