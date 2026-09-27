@@ -21,7 +21,7 @@ def main():
             buf, source = udp_socket.recvfrom(512)
             response = get_header(buf)
             response += get_other_parts(buf)
-            response[8] = 1.to_bytes(1, 'big')  # Set the response code to 1
+            response[8] =(1).to_bytes(1, 'big') # Set the response code to 1
             response = b''.join(response)
             udp_socket.sendto(response, source)
         except Exception as e:
