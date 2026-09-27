@@ -18,7 +18,9 @@ def create_response(buff):
     response = bytearray(buff)
     print("QR", response[2])
     # Set QR bit to 1 (Response flag)
-    response[2] |= 0x80
+    opcode = (buff[2] >> 3) & 0x0F
+    rd = buff[2] & 0x01
+    response[2]|= (1 << 7) | (opcode << 3) | rd
     
     # Fix QDCOUNT (Bytes 4-5) -> 1 question
     response[4] = 0x00
