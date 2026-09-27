@@ -1,13 +1,12 @@
 import socket
 
+def get_other_parts(buff):
+    other_parts = buff[12:]
+    print(f"Other parts: {other_parts}")
+    return other_parts
+
 def get_header(buff):
-    # header_arr = [buff[i:i+2] for i in range(0, 12, 2)]
-    # response = []
-    # for byte in header_arr:
-    #     response.append(int.from_bytes(byte, byteorder='big'))
-    # print(f"Header: {response}")
-    # return response
-    return buff[:12]
+    return buff[:2] + b'\x80\x00' + b'\x00' * 8
 
 
 def main():
@@ -22,8 +21,8 @@ def main():
     while True:
         try:
             buf, source = udp_socket.recvfrom(512)
-            ID = buf[:2]
-            response = ID + b'\x80\x00' + b'\x00' * 8
+            response = get_header(buf)
+            get_other_parts
             udp_socket.sendto(response, source)
         except Exception as e:
             print(f"Error receiving data: {e}")
