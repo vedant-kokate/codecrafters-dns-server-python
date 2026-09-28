@@ -40,7 +40,7 @@ def create_response(buff):
     if len(domains) > 1:
         print("Removing last two bytes from second domain")
         domains[1] = domains[1][1:-2]
-        domains[1] = domains[1] + domains[0]
+        domains[1] = domains[1] + domains[0][3:]
         print("New second domain:", domains[1])
         # b'\x03def\x11longassdomainname\x03com\x00'
         # b'\x03def\x03abc\x11longassdomainname\x03com'
