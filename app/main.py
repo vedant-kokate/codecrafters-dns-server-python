@@ -32,16 +32,26 @@ def create_response(buff):
     response[9] = 0x00
     response[10] = 0x00
     response[11] = 0x00
-    print("response", response)
-    print("split", response[12:].split(b'\x00'))
-    for text in response[12:].split(b'\x00'):
-        if len(text) > 5:
-            domain = text + b'\x00'
-            answer = get_answer_bytes(domain, "8.8.8.8")
-            response += answer
-            print("domain", domain)
+    i = 12
+    while True:
+        length = response[i]
 
-    response += answer
+        if length == 0:
+            i += 1
+            break
+
+        if length & 0xC0 == 0xC0:
+            # compression pointer
+            pointer = ((length & 0x3F) << 8) | response[i + 1]
+            # parse domain starting at `pointer`
+            i += 2
+            break
+
+        label = response[i + 1:i + 1 + length]
+        print("Label:", label)
+        answer_bytes = get_answer_bytes(label, "8.8.8.8")
+        response.extend(answer_bytes)
+        i += 1 + length
 
     return bytes(response)
 
