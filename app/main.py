@@ -34,8 +34,8 @@ def create_response(buff):
     response[11] = 0x00
     domain = b''
     print("split", response[12:].split(b'\x00'))
-    for text in response[12:].split(b'\x00')[1:]:
-        if len(text) > 3:
+    for text in response[12:].split(b'\x00'):
+        if len(text) > 5:
             domain += text + b'\x00'
             break
     answer = get_answer_bytes(domain, "8.8.8.8")
