@@ -39,7 +39,7 @@ def create_response(buff):
             break
     answer = get_answer_bytes(domain, "8.8.8.8")
     print("Domain:", domain)
-    print("Answer bytes:", answer)
+    print("response", response)
     response += answer
 
     return bytes(response)
