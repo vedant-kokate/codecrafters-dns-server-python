@@ -32,6 +32,7 @@ def create_response(buff):
     response[9] = 0x00
     response[10] = 0x00
     response[11] = 0x00
+    print("response", response)
     print("split", response[12:].split(b'\x00'))
     for text in response[12:].split(b'\x00'):
         if len(text) > 5:
