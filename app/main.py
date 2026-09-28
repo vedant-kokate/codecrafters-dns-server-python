@@ -32,15 +32,13 @@ def create_response(buff):
     response[9] = 0x00
     response[10] = 0x00
     response[11] = 0x00
-    domain = b''
     print("split", response[12:].split(b'\x00'))
     for text in response[12:].split(b'\x00'):
         if len(text) > 5:
-            domain += text + b'\x00'
-            break
-    answer = get_answer_bytes(domain, "8.8.8.8")
-    print("Domain:", domain)
-    print("response", response)
+            domain = text + b'\x00'
+            answer = get_answer_bytes(domain, "8.8.8.8")
+            response += answer
+    
     response += answer
 
     return bytes(response)
