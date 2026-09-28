@@ -38,7 +38,8 @@ def create_response(buff):
             domain = text + b'\x00'
             answer = get_answer_bytes(domain, "8.8.8.8")
             response += answer
-    
+            print("domain", domain)
+
     response += answer
 
     return bytes(response)
