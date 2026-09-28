@@ -26,8 +26,8 @@ def create_response(buff):
     response[5] = buff[5]
     
     # Fix ANCOUNT (Bytes 6-7) -> 1 answer
-    response[6] = 0x00
-    response[7] = 0x01
+    response[6] = buff[4]
+    response[7] = buff[5]
     response[8] = 0x00
     response[9] = 0x00
     response[10] = 0x00
