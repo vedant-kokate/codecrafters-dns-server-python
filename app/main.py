@@ -36,14 +36,14 @@ def create_response(buff):
     print("Response:", response)
     for text in response[12:].split(b'\x00'):
         if len(text) > 5:
-            domains.append(text)
+            domains.append(text + b'\x00')
     if len(domains) > 1:
         print("Removing last two bytes from second domain")
         domains[1] = domains[1][1:-2]
         domains[1] = domains[1] + domains[0][4:]
         print("New second domain:", domains[1])
         # b'\x03def\x11longassdomainname\x03com\x00'
-        # b'\x03def\x03abc\x11longassdomainname\x03com'
+        # b'\x03def\x11longassdomainname\x03com'
     print("Domains:", domains)
     for domain in domains:
         answer_bytes = get_answer_bytes(domain, "8.8.8.8")
