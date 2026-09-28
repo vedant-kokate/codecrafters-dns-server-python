@@ -33,6 +33,7 @@ def create_response(buff):
     response[10] = 0x00
     response[11] = 0x00
     domain = b''
+    print("split", response[12:].split(b'\x00')[1:])
     for text in response[12:].split(b'\x00')[1:]:
         if len(text) > 3:
             domain += text + b'\x00'
