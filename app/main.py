@@ -37,6 +37,9 @@ def create_response(buff):
         if len(text) > 5:
             domains.append(text)
     print("Domains:", domains)
+    for domain in domains:
+        answer_bytes = get_answer_bytes(domain, "8.8.8.8")
+        response.extend(answer_bytes)
     return bytes(response)
 
 def main():
