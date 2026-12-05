@@ -1,68 +1,85 @@
 import socket
+import sys
 
-def get_answer_bytes(domain, ip_str):
-    response = bytearray()
-    response.extend(domain)
-    response.extend([0x00, 0x01])
-    response.extend([0x00, 0x01])
-    response.extend([0x00, 0x00, 0x00, 0x3C])
-    response.extend([0x00, 0x04])
-    ip_bytes = [int(part) for part in ip_str.split('.')]
-    response.extend(ip_bytes)
+
+def name_end(packet, offset):
+    while packet[offset]:
+        if packet[offset] & 0xC0 == 0xC0:
+            return offset + 2
+        offset += packet[offset] + 1
+    return offset + 1
+
+
+def create_response(packet, resolver):
+    questions = []
+    position = 12
+
+    for _ in range(int.from_bytes(packet[4:6], "big")):
+        end = name_end(packet, position) + 4
+        questions.append((position, end))
+        position = end
+
+    response = bytearray(packet[:position])
+    answer_count = 0
+
+    for index, (start, end) in enumerate(questions):
+        query = bytearray(packet[:12] + packet[start:end])
+        query[4:6] = b"\x00\x01"
+        query[6:12] = b"\x00" * 6
+
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as upstream:
+            upstream.sendto(query, resolver)
+            data, _ = upstream.recvfrom(512)
+
+        if index == 0:
+            response[2:4] = data[2:4]
+
+        count = int.from_bytes(data[6:8], "big")
+        section_start = name_end(data, 12) + 4
+        section = bytearray(data[section_start:])
+        position = section_start
+
+        for _ in range(count):
+            owner_end = name_end(data, position)
+            name_position = position
+
+            while name_position < owner_end:
+                length = data[name_position]
+                if length & 0xC0 == 0xC0:
+                    pointer = ((length & 0x3F) << 8) | data[name_position + 1]
+                    if 12 <= pointer < 12 + end - start:
+                        target = start + pointer - 12
+                        offset = name_position - section_start
+                        section[offset:offset + 2] = (0xC000 | target).to_bytes(2, "big")
+                    break
+                if length == 0:
+                    break
+                name_position += length + 1
+
+            length = int.from_bytes(data[owner_end + 8:owner_end + 10], "big")
+            position = owner_end + 10 + length
+
+        response.extend(section)
+        answer_count += count
+
+    response[0:2] = packet[0:2]
+    response[4:6] = len(questions).to_bytes(2, "big")
+    response[6:8] = answer_count.to_bytes(2, "big")
+    response[8:12] = b"\x00" * 4
     return bytes(response)
 
-def create_response(buff):
-    response = bytearray(buff)
-    print("QR", response[2])
-    # Set QR bit to 1 (Response flag)
-    opcode = (buff[2] >> 3) & 0x0F
-    rd = buff[2] & 0x01
-    response[2]= (1 << 7) | (opcode << 3) | rd
-    rcode = 0 if opcode == 0 else 4
-    response[3] = rcode
-    
-    # Fix QDCOUNT (Bytes 4-5) -> 1 question
-    response[4] = buff[4]
-    response[5] = buff[5]
-    
-    # Fix ANCOUNT (Bytes 6-7) -> 1 answer
-    response[6] = buff[4]
-    response[7] = buff[5]
-    response[8] = 0x00
-    response[9] = 0x00
-    response[10] = 0x00
-    response[11] = 0x00
-    domains = []
-    print("Response:", response)
-    for text in response[12:].split(b'\x00'):
-        if len(text) > 5:
-            domains.append(text)
-    if len(domains) > 1:
-        print("Removing last two bytes from second domain")
-        domains[1] = domains[1][1:-2]
-        domains[1] = domains[1] + domains[0][4:]
-        print("New second domain:", domains[1])
-        # b'\x03def\x11longassdomainname\x03com\x00'
-        # b'\x03def\x11longassdomainname\x03com'
-    print("Domains:", domains)
-    for domain in domains:
-        answer_bytes = get_answer_bytes(domain + b'\x00', "8.8.8.8")
-        response.extend(answer_bytes)
-    return bytes(response)
 
 def main():
-    print("Logs from your program will appear here!")
-    udp_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    udp_socket.bind(("127.0.0.1", 2053))
-    
+    host, port = sys.argv[2].rsplit(":", 1)
+    resolver = (host, int(port))
+
+    server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    server.bind(("127.0.0.1", 2053))
+
     while True:
-        try:
-            buf, source = udp_socket.recvfrom(512)
-            response = create_response(buf)
-            udp_socket.sendto(response, source)
-        except Exception as e:
-            print(f"Error receiving data: {e}")
-            break
+        packet, client = server.recvfrom(512)
+        server.sendto(create_response(packet, resolver), client)
+
 
 if __name__ == "__main__":
     main()
