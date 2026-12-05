@@ -53,7 +53,9 @@ def create_response(packet, resolver):
             response[2:4] = data[2:4]
 
         count = int.from_bytes(data[6:8], "big")
-        section_start = name_end(data, 12) + 4
+        section_start = 12
+        for _ in range(int.from_bytes(data[4:6], "big")):
+            section_start = name_end(data, section_start) + 4
         section = bytearray(data[section_start:])
         position = section_start
 
