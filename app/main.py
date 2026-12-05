@@ -10,6 +10,23 @@ def name_end(packet, offset):
     return offset + 1
 
 
+def decode_name(packet, offset):
+    name = bytearray()
+    end = None
+
+    while True:
+        length = packet[offset]
+        if length & 0xC0 == 0xC0:
+            if end is None:
+                end = offset + 2
+            offset = ((length & 0x3F) << 8) | packet[offset + 1]
+        elif length == 0:
+            return bytes(name + b"\x00"), end or offset + 1
+        else:
+            name.extend(packet[offset:offset + length + 1])
+            offset += length + 1
+
+
 def create_response(packet, resolver):
     questions = []
     position = 12
@@ -23,7 +40,8 @@ def create_response(packet, resolver):
     answer_count = 0
 
     for index, (start, end) in enumerate(questions):
-        query = bytearray(packet[:12] + packet[start:end])
+        name, encoded_end = decode_name(packet, start)
+        query = bytearray(packet[:12] + name + packet[encoded_end:end])
         query[4:6] = b"\x00\x01"
         query[6:12] = b"\x00" * 6
 
