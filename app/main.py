@@ -1,6 +1,8 @@
 import socket
 import sys
 
+UPSTREAM_TIMEOUT = 2  # seconds to wait for the resolver before answering SERVFAIL
+
 
 def name_end(packet, offset):
     while packet[offset]:
@@ -27,6 +29,14 @@ def decode_name(packet, offset):
             offset += length + 1
 
 
+def servfail(packet, question_end):
+    response = bytearray(packet[:question_end])
+    response[2] = 0x80 | (packet[2] & 0x79)  # QR=1, keep the opcode and RD bits
+    response[3] = 0x02  # RCODE 2: server failure
+    response[6:12] = b"\x00" * 6  # no answer, authority or additional records
+    return bytes(response)
+
+
 def create_response(packet, resolver):
     questions = []
     position = 12
@@ -46,8 +56,12 @@ def create_response(packet, resolver):
         query[6:12] = b"\x00" * 6
 
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as upstream:
+            upstream.settimeout(UPSTREAM_TIMEOUT)
             upstream.sendto(query, resolver)
-            data, _ = upstream.recvfrom(512)
+            try:
+                data, _ = upstream.recvfrom(512)
+            except socket.timeout:
+                return servfail(packet, position)
 
         if index == 0:
             response[2:4] = data[2:4]
