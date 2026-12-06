@@ -17,7 +17,7 @@ codecrafters.io.	518	IN	A	216.150.1.1
 
 1. **Split the questions.** A packet can hold several questions, but many resolvers only answer one at a time. The server walks the question section and builds one single-question query for each question.
 2. **Decompress names.** In the incoming packet, the second question's name often uses a compression pointer to part of the first one. `decode_name` follows those pointers so each forwarded query contains a complete name and makes sense by itself.
-3. **Forward.** Each query goes to the `--resolver` address over UDP, one after another.
+3. **Forward.** Each query goes to the `--resolver` address over UDP, one after another. If any of them gets no answer within 2 seconds, the server replies `SERVFAIL` straight away instead of waiting.
 4. **Rebuild the reply.** The reply starts with the client's original header and question bytes. The header flags come from the first upstream reply, then each upstream reply's records are appended. The ID is set back to the client's ID, `QDCOUNT` and `ANCOUNT` are set to the real totals, and the authority and additional counts are set to zero.
 
 ## Rewriting pointers
@@ -28,7 +28,7 @@ Once that answer is copied into a reply with several questions, byte 12 holds th
 
 ## Limitations
 
-- It handles one query at a time, with no timeout. If an upstream packet is lost, the server waits forever.
+- It handles one query at a time. If the resolver doesn't answer within 2 seconds (`UPSTREAM_TIMEOUT`), the client gets `SERVFAIL` and the server moves on to the next query. While it waits, other clients are kept waiting too.
 - UDP only, and replies are limited to 512 bytes. There is no TCP fallback when a reply is truncated.
 - No caching. Every query goes upstream.
 - Only owner names are rewritten. A compressed name inside the record data (a `CNAME` target, for example) is copied as it is.
