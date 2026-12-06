@@ -1,35 +1,44 @@
 [![progress-banner](https://backend.codecrafters.io/progress/dns-server/42ceddc4-4f13-4b63-b8d6-275da5905642)](https://app.codecrafters.io/users/vedant-kokate?r=2qF)
 
-This is a starting point for Python solutions to the
-["Build Your Own DNS server" Challenge](https://app.codecrafters.io/courses/dns-server/overview).
+# Forwarding DNS server in Python
 
-In this challenge, you'll build a DNS server that's capable of parsing and
-creating DNS packets, responding to DNS queries, handling various record types
-and doing recursive resolve. Along the way we'll learn about the DNS protocol,
-DNS packet format, root servers, authoritative servers, forwarding servers,
-various record types (A, AAAA, CNAME, etc) and more.
+A forwarding DNS server in about 100 lines of Python, using only the standard library. It works on raw bytes: there is no DNS library and no packet classes, just offsets into the UDP payload. It accepts queries on port 2053, sends each question to an upstream resolver, and puts the answers back together into one reply.
 
-**Note**: If you're viewing this repo on GitHub, head over to
-[codecrafters.io](https://codecrafters.io) to try the challenge.
+It was built for the CodeCrafters [Build Your Own DNS server](https://app.codecrafters.io/courses/dns-server/overview) challenge.
 
-# Passing the first stage
-
-The entry point for your `your_program.sh` implementation is in `app/main.py`.
-Study and uncomment the relevant code, and then run the command below to execute
-the tests on our servers:
-
-```sh
-codecrafters submit
+```console
+$ ./your_program.sh --resolver 1.1.1.1:53 &
+$ dig @127.0.0.1 -p 2053 codecrafters.io +noall +answer +comments
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 64191
+codecrafters.io.	518	IN	A	216.150.1.1
 ```
 
-Time to move on to the next stage!
+## What happens to a query
 
-# Stage 2 & beyond
+1. **Split the questions.** A packet can hold several questions, but many resolvers only answer one at a time. The server walks the question section and builds one single-question query for each question.
+2. **Decompress names.** In the incoming packet, the second question's name often uses a compression pointer to part of the first one. `decode_name` follows those pointers so each forwarded query contains a complete name and makes sense by itself.
+3. **Forward.** Each query goes to the `--resolver` address over UDP, one after another.
+4. **Rebuild the reply.** The reply starts with the client's original header and question bytes. The header flags come from the first upstream reply, then each upstream reply's records are appended. The ID is set back to the client's ID, `QDCOUNT` and `ANCOUNT` are set to the real totals, and the authority and additional counts are set to zero.
 
-Note: This section is for stages 2 and beyond.
+## Rewriting pointers
 
-1. Ensure you have `uv` installed locally
-1. Run `./your_program.sh` to run your program, which is implemented in
-   `app/main.py`.
-1. Run `codecrafters submit` to submit your solution to CodeCrafters. Test
-   output will be streamed to your terminal.
+This is the subtle part. An upstream answer usually doesn't spell out its name. It uses the two-byte pointer `0xC00C`, which means "the name at byte 12", where the question starts *in the upstream packet*.
+
+Once that answer is copied into a reply with several questions, byte 12 holds the *first* question. The answer to question two would then point at the wrong name. So for each answer record, the server checks the owner name. If it points into the upstream question, it changes the pointer to that question's offset in the reply it's building. Then it skips the rest of the record using `RDLENGTH`.
+
+## Limitations
+
+- It handles one query at a time, with no timeout. If an upstream packet is lost, the server waits forever.
+- UDP only, and replies are limited to 512 bytes. There is no TCP fallback when a reply is truncated.
+- No caching. Every query goes upstream.
+- Only owner names are rewritten. A compressed name inside the record data (a `CNAME` target, for example) is copied as it is.
+- `--resolver` is required, because the server only forwards. It doesn't resolve names recursively itself.
+- It listens on `127.0.0.1:2053`, which is hard-coded.
+
+## Running it
+
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.14 or newer (see `pyproject.toml`).
+
+```sh
+./your_program.sh --resolver 8.8.8.8:53
+```
